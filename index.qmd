@@ -1,27 +1,252 @@
 ---
 title: "AE_DataProject_CB"
+subtitle: "PSY6422 Data Management and Visualisation"
 format: html
 ---
 
-## Quarto
+------------------------------------------------------------------------
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+## Data Origins
 
-## Running Code
+This data was obtained from the NHS England website, under the 'Hospital Accident & Emergency Activity, 2024-25 section (see this [link](https://digital.nhs.uk/data-and-information/publications/statistical/hospital-accident--emergency-activity/2024-25)). If you scroll to the bottom of the page to the 'Resources' section, you will find the data set used, called "Hospital Accident and Emergency Activity 2024-25: MSitAE Report" ([alt link](https://files.digital.nhs.uk/3A/55A989/AE2425_ECDS_MSitAE_Tables.xlsx)). Once downloaded, you can preview the document to see that it contains a title page of contents followed by 14 further sheets depicting different types of official data collected.
 
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+## Research Questions
+
+While the extent of this large document could propose a range of analysis and interpretation possibilities, I chose to focus on the number of attendance by month (Table 9). This was so that I could investigate the research question;
+
+- Has the number of A&E attendances changed in the past 6 years?
+
+and more specifically:
+
+- Was there a significant fall in the number of attendances during the years and months of the COVID-19 pandemic?
+
+This official data collection allows further investigations into the differences between months, which is exactly why I chose this specific sheet on the excel file. This is because, I could look specifically at the months where the COVID-19 pandemic began and ended, and see if there was a notable change through a time-series-style graph.
+
+## Data Preparation
+
+To immediately import the file onto R, it would result in non-specific reading of the file to include the title page and not the goal data to use. Thus, this requires extensive data wrangling to ensure the correct sheet/data is used.
 
 ```{r}
-1 + 1
-```
+#| message: false
+#| warning: false
+#| paged-print: false
+#first, please ensure the following packages have been installed and loaded
 
-You can add options to executable code like this
+library(readxl)
+library(here)
+library(tidyverse)
+library(data.table)
+library(dplyr) 
+library(ggplot2)
+library(gganimate)
+library(hrbrthemes)
+library(gifski)
+library(plotly)
+library(ggrepel)
+```
 
 ```{r}
-#| echo: false
-2 * 2
+#| message: false
+#| warning: false
+#| paged-print: false
+#load in the data
+
+Table9 <- read_excel(here("AE2425_ECDS_MSitAE_Tables.xlsx"), #this alone reads only the title page
+  sheet = 10,                                      #this is the specific sheet: "Table 9"
+  range = "A11:V24" )                             #this reads the specific cells 
 ```
 
-The `echo: false` option disables the printing of code (only output is displayed).
+::: callout-tip
+## To ensure that you have the right sheet number, you can check to see where r thinks the correct one is;
 
-testingtesting
+``` r
+excel_sheets(here("AE2425_Tables.xlsx"))
+```
+:::
+
+```{r}
+#| message: false
+#| warning: false
+#| paged-print: false
+#| fig.show: 'hide'
+as.tibble(Table9) #view the area selected
+```
+
+This correctly selects the file, sheet and cells we are wanting to use, but as we are focusing on just total attendances we need to only select the relevant columns:
+
+```{r}
+newdata<- Table9[c(1,3,6,9,12,15,18,21)] #selects these columns only
+as.tibble(newdata)          #view to check- only includes 'Total Attendances' columns
+```
+
+```{r}
+colnames(newdata) #check the names of the columns and their position
+```
+
+```{r}
+#rename the data so we know what years are associated with the columns
+colnames(newdata)<-c("Month", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25")
+
+cleandata = newdata[-1,] #removes the first repeating line, all "Total Attendances"
+
+#check the new, clean data has the correct column titles
+head(cleandata)
+```
+
+```{r}
+#make the data long for easier visualisation, separates by month and year
+
+cleandata_long <- cleandata %>%
+  pivot_longer(
+    cols = c("2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25"),
+    names_to = "Year",                   #Name of new column that holds old column names
+    values_to = "Total Attendances"     #Name of new column that holds the values
+  )
+```
+
+```{r}
+#make new columns, discerning the financial year and calendar year
+
+cleandata_long<- cleandata_long %>%
+  mutate(FinYear= parse_number(Year), 
+         CalYear= ifelse(Month %in% c("January", "February", "March"), FinYear+1, FinYear))
+```
+
+```{r}
+#make the dates numeric, so the data is always ordered by date
+
+cleandata_num <- cleandata_long %>% 
+  mutate(month_number = match(Month, month.name),                     #months given a number
+         newdates = make_date(year = CalYear, month = month_number))   #creates date column
+```
+
+```{r}
+#convert 'Total Attendances' column to be numeric rather than character
+correctdata<- cleandata_num %>%
+  mutate(TotalNum= as.numeric(as.character(cleandata_num$`Total Attendances`)))
+  
+head(correctdata) #check it is now numeric with correct columns
+```
+
+------------------------------------------------------------------------
+
+## Visualisation 1
+
+```{r}
+#| message: false
+#| warning: false
+#| paged-print: false
+
+#personalise toolbox for interactivity
+correctdata = correctdata %>% 
+  mutate(ToolboxText = paste(
+    "<span style='font-size:14px;'><b>", Month, CalYear,"</b></span><br>", 
+    "<br><b>Number of Attendances:</b>", TotalNum,
+     sep=" "))
+
+#creating a theme
+mytheme<- function() {
+  theme_minimal() +
+    theme(plot.title = element_text(size = 14, face = "bold", hjust = 0.5),
+       axis.title = element_text(size = 14),
+       panel.grid.major.y = element_blank(),
+       panel.grid.minor.y = element_blank(),
+       panel.grid.major.x = element_line(colour= "grey"),
+       panel.background = element_rect(fill = "aliceblue", color = "grey80"),
+       axis.line.x = element_line(arrow = arrow(), colour="black"))
+}
+   
+  
+#make the plot
+timeseries <- correctdata %>%
+  ggplot(aes (x= newdates, y= TotalNum, text= ToolboxText, group = 1))+
+  geom_line(size = 0.75, alpha = 0.7) +  
+  geom_point(shape=21, color="black", fill="darkseagreen") +
+  scale_color_viridis_d() +
+   labs(title= "Changes in A&E Attendances Over Time: April 2018 - March 2025",
+       x= "Date", y= "Total Attendances") +
+  mytheme()
+
+#makes interactive so can see specific number and the month/year when cursor hovers
+int.timeseries<- ggplotly(timeseries, tooltip = "text")
+int.timeseries
+```
+
+This graph shows the changes in A&E attendances over time, where the specific data points can be viewed as the cursor hovers over them. It shows a general increasing trend over the 6 years plotted, with a major decrease over the 2020-2022 time period. However it can be hard to discern the specific COVID-19 pandemic years so a further visualisation was created.
+
+------------------------------------------------------------------------
+
+## Final Visualisation
+
+```{r}
+#| message: false
+#| warning: false
+#| paged-print: false
+#create filtered variables for the labels
+
+highlightCOVID<- correctdata |> filter(newdates == '2020-03-01')   #for COVID start date
+highlightCOVID2<- correctdata |> filter(newdates == '2022-02-01')  #for COVID end date
+
+#create animated scatter plot
+
+animtimeseries<- correctdata %>%
+  ggplot(aes (x= newdates, y= TotalNum, text= ToolboxText, group = 1))+
+    geom_line(size = 0.75, alpha=0.7) +  
+    geom_point(shape=21, color="black", fill="darkseagreen") +
+    scale_color_viridis_d() +
+  geom_text_repel(data = highlightCOVID, aes(label= "COVID Pandemic Start"), 
+                  box.padding = 0.5,
+                  point.padding = 0.3,
+                  hjust = 0,
+                  vjust = 1,
+                  nudge_x = -925) +
+  geom_text_repel(data = highlightCOVID2, aes(label= "COVID Pandemic End"), 
+                  box.padding = 0.5,
+                  point.padding = 0.3,
+                  hjust = 0,
+                  vjust = 1,
+                  nudge_x = 100) +
+  labs(title= "Changes in A&E Attendances Over Time: {frame_along}", x= "Date", y= "Total Attendances",) +
+  mytheme() +
+transition_reveal(newdates)
+animtimeseries
+```
+
+::: callout-tip
+## If the above animation doesn't work, try in separate window;
+
+```{r}
+#| message: false
+#| warning: false
+#| paged-print: false
+#| fig.show: 'hide'
+animate(animtimeseries, renderer = gifski_renderer(), device = "ragg_png", 
+width = 440, height = 320, units = "px", res = 100, nframes = 100, fps = 8)
+```
+:::
+
+::: callout-note
+## Remember to save animation!
+
+```{r}
+#| message: false
+#| warning: false
+#| paged-print: false
+#| fig.show: 'hide'
+anim_save("AEanimation.gif", animation = last_animation(), path= NULL) 
+```
+:::
+
+For this final visualisation, we can see a clear change over time where the COVID pandemic time points are clearly highlighted. The animated version allows for clear visualisation of amount of A&E attendances as time progresses. Without needing to select specific time points, the change is clear as the Month-Year changes with the title. Thus, an obvious interpretation can be made; the COVID-19 pandemic significantly reduced the number of A&E attendances and also caused an increase post-pandemic, most likely due to a backlog of attendances.
+
+------------------------------------------------------------------------
+
+## Summary
+
+This data has provided me with the opportunity to explore a range of different coding techniques, from extensive data wrangling to producing an animated visualisation. While parts of the wrangling process had been guided with support, the production of the plots and design was completely independent. It was valuable for me to continue independently as the lecture content helped me to understand my own errors and to aim further in my own visualisation production.
+
+Also, while this data has allowed investigation into the timeline of A&E attendances, in future, I would consider classifying these into regions of England and the UK and potentially investigate the differences in type of hospital visits. This could demonstrate further impacts of the COVID-19 pandemic, e.g. less accident but more illness visits? Furthermore, while the differences seem clear and apparent on these visualisations, it should be noted that the scale, while made for ease of interpretation, could have made the differences seem more extreme than in reality. Thus, the extent to which COVID had impacted A&E visits could be overstated, alluding to different visualisations to be attempted in future.
+
+## AI Declaration
+
+No AI was used in the completion of this project.

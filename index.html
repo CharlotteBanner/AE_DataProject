@@ -76,6 +76,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="index_files/libs/bootstrap/bootstrap.min.js"></script>
 <link href="index_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="index_files/libs/bootstrap/bootstrap-7a1ba01e1618e08d8f307002997fc2d6.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="index_files/libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet">
+<script src="index_files/libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<script src="index_files/libs/plotly-binding-4.12.1/plotly.js"></script>
+<script src="index_files/libs/typedarray-0.1/typedarray.min.js"></script>
+<script src="index_files/libs/jquery-3.5.1/jquery.min.js"></script>
+<link href="index_files/libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet">
+<script src="index_files/libs/crosstalk-1.2.2/js/crosstalk.min.js"></script>
+<link href="index_files/libs/plotly-htmlwidgets-css-2.25.2/plotly-htmlwidgets.css" rel="stylesheet">
+<script src="index_files/libs/plotly-main-2.25.2/plotly-latest.min.js"></script>
 
 
 </head>
@@ -89,6 +98,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">AE_DataProject_CB</h1>
+<p class="subtitle lead">PSY6422 Data Management and Visualisation</p>
 </div>
 
 
@@ -105,27 +115,304 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<section id="quarto" class="level2">
-<h2 class="anchored" data-anchor-id="quarto">Quarto</h2>
-<p>Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <a href="https://quarto.org" class="uri">https://quarto.org</a>.</p>
+<hr>
+<section id="data-origins" class="level2">
+<h2 class="anchored" data-anchor-id="data-origins">Data Origins</h2>
+<p>This data was obtained from the NHS England website, under the ‘Hospital Accident &amp; Emergency Activity, 2024-25 section (see this <a href="https://digital.nhs.uk/data-and-information/publications/statistical/hospital-accident--emergency-activity/2024-25">link</a>). If you scroll to the bottom of the page to the ’Resources’ section, you will find the data set used, called “Hospital Accident and Emergency Activity 2024-25: MSitAE Report” (<a href="https://files.digital.nhs.uk/3A/55A989/AE2425_ECDS_MSitAE_Tables.xlsx">alt link</a>). Once downloaded, you can preview the document to see that it contains a title page of contents followed by 14 further sheets depicting different types of official data collected.</p>
 </section>
-<section id="running-code" class="level2">
-<h2 class="anchored" data-anchor-id="running-code">Running Code</h2>
-<p>When you click the <strong>Render</strong> button a document will be generated that includes both content and the output of embedded code. You can embed code like this:</p>
+<section id="research-questions" class="level2">
+<h2 class="anchored" data-anchor-id="research-questions">Research Questions</h2>
+<p>While the extent of this large document could propose a range of analysis and interpretation possibilities, I chose to focus on the number of attendance by month (Table 9). This was so that I could investigate the research question;</p>
+<ul>
+<li>Has the number of A&amp;E attendances changed in the past 6 years?</li>
+</ul>
+<p>and more specifically:</p>
+<ul>
+<li>Was there a significant fall in the number of attendances during the years and months of the COVID-19 pandemic?</li>
+</ul>
+<p>This official data collection allows further investigations into the differences between months, which is exactly why I chose this specific sheet on the excel file. This is because, I could look specifically at the months where the COVID-19 pandemic began and ended, and see if there was a notable change through a time-series-style graph.</p>
+</section>
+<section id="data-preparation" class="level2">
+<h2 class="anchored" data-anchor-id="data-preparation">Data Preparation</h2>
+<p>To immediately import the file onto R, it would result in non-specific reading of the file to include the title page and not the goal data to use. Thus, this requires extensive data wrangling to ensure the correct sheet/data is used.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> <span class="sc">+</span> <span class="dv">1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 2</code></pre>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">#first, please ensure the following packages have been installed and loaded</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(readxl)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(here)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(data.table)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr) </span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(gganimate)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(hrbrthemes)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(gifski)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(plotly)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggrepel)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-</div>
-<p>You can add options to executable code like this</p>
 <div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">#load in the data</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>Table9 <span class="ot">&lt;-</span> <span class="fu">read_excel</span>(<span class="fu">here</span>(<span class="st">"AE2425_ECDS_MSitAE_Tables.xlsx"</span>), <span class="co">#this alone reads only the title page</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">sheet =</span> <span class="dv">10</span>,                                      <span class="co">#this is the specific sheet: "Table 9"</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">range =</span> <span class="st">"A11:V24"</span> )                             <span class="co">#this reads the specific cells </span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>To ensure that you have the right sheet number, you can check to see where r thinks the correct one is;
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">excel_sheets</span>(<span class="fu">here</span>(<span class="st">"AE2425_Tables.xlsx"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.tibble</span>(Table9) <span class="co">#view the area selected</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 4</code></pre>
+<pre><code># A tibble: 13 × 22
+   ...1      `2018-19`   ...3  ...4  `2019-20` ...6  ...7  `2020-21` ...9  ...10
+   &lt;chr&gt;     &lt;chr&gt;       &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;     &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;     &lt;chr&gt; &lt;chr&gt;
+ 1 Month     Emergency … Tota… Perc… Emergenc… Tota… Perc… Emergenc… Tota… Perc…
+ 2 April     375850      1984… 0.18… 405439    2112… 0.19… 257928    9165… 0.28…
+ 3 May       398703      2164… 0.18… 412841    2172… 0.19… 312719    1261… 0.24…
+ 4 June      382934      2093… 0.18… 398670    2107… 0.18… 337709    1410… 0.23…
+ 5 July      396725      2179… 0.18… 415693    2265… 0.18… 363383    1588… 0.22…
+ 6 August    389074      1997… 0.19… 399953    2125… 0.18… 370208    1719… 0.21…
+ 7 September 385975      2005… 0.19… 399724    2123… 0.18… 370595    1693… 0.21…
+ 8 October   405094      2079… 0.19… 421106    2170… 0.19… 371959    1599… 0.23…
+ 9 November  403516      2037… 0.19… 416459    2143… 0.19… 348677    1485… 0.23…
+10 December  413632      2047… 0.20… 424634    2180… 0.19… 356505    1474… 0.24…
+11 January   421473      2113… 0.19… 416541    2114… 0.19… 348045    1310… 0.26…
+12 February  377502      1954… 0.19… 382277    1969… 0.19… 323046    1278… 0.25…
+13 March     415964      2167… 0.19… 325833    1531… 0.21… 382922    1691… 0.22…
+# ℹ 12 more variables: `2021-22` &lt;chr&gt;, ...12 &lt;chr&gt;, ...13 &lt;chr&gt;,
+#   `2022-23` &lt;chr&gt;, ...15 &lt;chr&gt;, ...16 &lt;chr&gt;, `2023-24` &lt;chr&gt;, ...18 &lt;chr&gt;,
+#   ...19 &lt;chr&gt;, `2024-25` &lt;chr&gt;, ...21 &lt;chr&gt;, ...22 &lt;chr&gt;</code></pre>
 </div>
 </div>
-<p>The <code>echo: false</code> option disables the printing of code (only output is displayed).</p>
-<p>testingtesting</p>
+<p>This correctly selects the file, sheet and cells we are wanting to use, but as we are focusing on just total attendances we need to only select the relevant columns:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>newdata<span class="ot">&lt;-</span> Table9[<span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">3</span>,<span class="dv">6</span>,<span class="dv">9</span>,<span class="dv">12</span>,<span class="dv">15</span>,<span class="dv">18</span>,<span class="dv">21</span>)] <span class="co">#selects these columns only</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">as.tibble</span>(newdata)          <span class="co">#view to check- only includes 'Total Attendances' columns</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 13 × 8
+   ...1      ...3              ...6              ...9    ...12 ...15 ...18 ...21
+   &lt;chr&gt;     &lt;chr&gt;             &lt;chr&gt;             &lt;chr&gt;   &lt;chr&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;
+ 1 Month     Total Attendances Total Attendances Total … Tota… Tota… Tota… Tota…
+ 2 April     1984369           2112165           916575  1866… 2028… 2034… 2240…
+ 3 May       2164458           2172006           1261837 2075… 2233… 2245… 2416…
+ 4 June      2093942           2107987           1410602 2157… 2191… 2225… 2294…
+ 5 July      2179896           2265050           1588286 2160… 2181… 2199… 2324…
+ 6 August    1997854           2125435           1719003 2035… 1995… 2109… 2160…
+ 7 September 2005695           2123345           1693880 2127… 2008… 2170… 2214…
+ 8 October   2079492           2170885           1599347 2164… 2188… 2224… 2360…
+ 9 November  2037847           2143505           1485176 2037… 2178… 2167… 2314…
+10 December  2047518           2180537           1474674 1874… 2294… 2184… 2345…
+11 January   2113413           2114709           1310806 1875… 1968… 2230… 2218…
+12 February  1954947           1969691           1278091 1825… 1914… 2157… 2088…
+13 March     2167551           1531801           1691282 2174… 2165… 2370… 2389…</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(newdata) <span class="co">#check the names of the columns and their position</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "...1"  "...3"  "...6"  "...9"  "...12" "...15" "...18" "...21"</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">#rename the data so we know what years are associated with the columns</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(newdata)<span class="ot">&lt;-</span><span class="fu">c</span>(<span class="st">"Month"</span>, <span class="st">"2018-19"</span>, <span class="st">"2019-20"</span>, <span class="st">"2020-21"</span>, <span class="st">"2021-22"</span>, <span class="st">"2022-23"</span>, <span class="st">"2023-24"</span>, <span class="st">"2024-25"</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>cleandata <span class="ot">=</span> newdata[<span class="sc">-</span><span class="dv">1</span>,] <span class="co">#removes the first repeating line, all "Total Attendances"</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="co">#check the new, clean data has the correct column titles</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(cleandata)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 8
+  Month    `2018-19` `2019-20` `2020-21` `2021-22` `2022-23` `2023-24` `2024-25`
+  &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;     &lt;chr&gt;     &lt;chr&gt;     &lt;chr&gt;     &lt;chr&gt;     &lt;chr&gt;    
+1 April    1984369   2112165   916575    1866232   2028796   2034040   2240668  
+2 May      2164458   2172006   1261837   2075542   2233053   2245919   2416292  
+3 June     2093942   2107987   1410602   2157132   2191691   2225726   2294065  
+4 July     2179896   2265050   1588286   2160128   2181655   2199787   2324832  
+5 August   1997854   2125435   1719003   2035967   1995679   2109861   2160791  
+6 Septemb… 2005695   2123345   1693880   2127204   2008489   2170046   2214217  </code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">#make the data long for easier visualisation, separates by month and year</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>cleandata_long <span class="ot">&lt;-</span> cleandata <span class="sc">%&gt;%</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">cols =</span> <span class="fu">c</span>(<span class="st">"2018-19"</span>, <span class="st">"2019-20"</span>, <span class="st">"2020-21"</span>, <span class="st">"2021-22"</span>, <span class="st">"2022-23"</span>, <span class="st">"2023-24"</span>, <span class="st">"2024-25"</span>),</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">names_to =</span> <span class="st">"Year"</span>,                   <span class="co">#Name of new column that holds old column names</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">values_to =</span> <span class="st">"Total Attendances"</span>     <span class="co">#Name of new column that holds the values</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co">#make new columns, discerning the financial year and calendar year</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>cleandata_long<span class="ot">&lt;-</span> cleandata_long <span class="sc">%&gt;%</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">FinYear=</span> <span class="fu">parse_number</span>(Year), </span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>         <span class="at">CalYear=</span> <span class="fu">ifelse</span>(Month <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"January"</span>, <span class="st">"February"</span>, <span class="st">"March"</span>), FinYear<span class="sc">+</span><span class="dv">1</span>, FinYear))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">#make the dates numeric, so the data is always ordered by date</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>cleandata_num <span class="ot">&lt;-</span> cleandata_long <span class="sc">%&gt;%</span> </span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">month_number =</span> <span class="fu">match</span>(Month, month.name),                     <span class="co">#months given a number</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>         <span class="at">newdates =</span> <span class="fu">make_date</span>(<span class="at">year =</span> CalYear, <span class="at">month =</span> month_number))   <span class="co">#creates date column</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co">#convert 'Total Attendances' column to be numeric rather than character</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>correctdata<span class="ot">&lt;-</span> cleandata_num <span class="sc">%&gt;%</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">TotalNum=</span> <span class="fu">as.numeric</span>(<span class="fu">as.character</span>(cleandata_num<span class="sc">$</span><span class="st">`</span><span class="at">Total Attendances</span><span class="st">`</span>)))</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(correctdata) <span class="co">#check it is now numeric with correct columns</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 8
+  Month Year    `Total Attendances` FinYear CalYear month_number newdates  
+  &lt;chr&gt; &lt;chr&gt;   &lt;chr&gt;                 &lt;dbl&gt;   &lt;dbl&gt;        &lt;int&gt; &lt;date&gt;    
+1 April 2018-19 1984369                2018    2018            4 2018-04-01
+2 April 2019-20 2112165                2019    2019            4 2019-04-01
+3 April 2020-21 916575                 2020    2020            4 2020-04-01
+4 April 2021-22 1866232                2021    2021            4 2021-04-01
+5 April 2022-23 2028796                2022    2022            4 2022-04-01
+6 April 2023-24 2034040                2023    2023            4 2023-04-01
+# ℹ 1 more variable: TotalNum &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<hr>
+</section>
+<section id="visualisation-1" class="level2">
+<h2 class="anchored" data-anchor-id="visualisation-1">Visualisation 1</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co">#personalise toolbox for interactivity</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>correctdata <span class="ot">=</span> correctdata <span class="sc">%&gt;%</span> </span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">ToolboxText =</span> <span class="fu">paste</span>(</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"&lt;span style='font-size:14px;'&gt;&lt;b&gt;"</span>, Month, CalYear,<span class="st">"&lt;/b&gt;&lt;/span&gt;&lt;br&gt;"</span>, </span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"&lt;br&gt;&lt;b&gt;Number of Attendances:&lt;/b&gt;"</span>, TotalNum,</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>     <span class="at">sep=</span><span class="st">" "</span>))</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="co">#creating a theme</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>mytheme<span class="ot">&lt;-</span> <span class="cf">function</span>() {</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme</span>(<span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">14</span>, <span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">hjust =</span> <span class="fl">0.5</span>),</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>       <span class="at">axis.title =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">14</span>),</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>       <span class="at">panel.grid.major.y =</span> <span class="fu">element_blank</span>(),</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>       <span class="at">panel.grid.minor.y =</span> <span class="fu">element_blank</span>(),</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>       <span class="at">panel.grid.major.x =</span> <span class="fu">element_line</span>(<span class="at">colour=</span> <span class="st">"grey"</span>),</span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>       <span class="at">panel.background =</span> <span class="fu">element_rect</span>(<span class="at">fill =</span> <span class="st">"aliceblue"</span>, <span class="at">color =</span> <span class="st">"grey80"</span>),</span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>       <span class="at">axis.line.x =</span> <span class="fu">element_line</span>(<span class="at">arrow =</span> <span class="fu">arrow</span>(), <span class="at">colour=</span><span class="st">"black"</span>))</span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>   </span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb17-21"><a href="#cb17-21" aria-hidden="true" tabindex="-1"></a><span class="co">#make the plot</span></span>
+<span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a>timeseries <span class="ot">&lt;-</span> correctdata <span class="sc">%&gt;%</span></span>
+<span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span> (<span class="at">x=</span> newdates, <span class="at">y=</span> TotalNum, <span class="at">text=</span> ToolboxText, <span class="at">group =</span> <span class="dv">1</span>))<span class="sc">+</span></span>
+<span id="cb17-24"><a href="#cb17-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">size =</span> <span class="fl">0.75</span>, <span class="at">alpha =</span> <span class="fl">0.7</span>) <span class="sc">+</span>  </span>
+<span id="cb17-25"><a href="#cb17-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">shape=</span><span class="dv">21</span>, <span class="at">color=</span><span class="st">"black"</span>, <span class="at">fill=</span><span class="st">"darkseagreen"</span>) <span class="sc">+</span></span>
+<span id="cb17-26"><a href="#cb17-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_viridis_d</span>() <span class="sc">+</span></span>
+<span id="cb17-27"><a href="#cb17-27" aria-hidden="true" tabindex="-1"></a>   <span class="fu">labs</span>(<span class="at">title=</span> <span class="st">"Changes in A&amp;E Attendances Over Time: April 2018 - March 2025"</span>,</span>
+<span id="cb17-28"><a href="#cb17-28" aria-hidden="true" tabindex="-1"></a>       <span class="at">x=</span> <span class="st">"Date"</span>, <span class="at">y=</span> <span class="st">"Total Attendances"</span>) <span class="sc">+</span></span>
+<span id="cb17-29"><a href="#cb17-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mytheme</span>()</span>
+<span id="cb17-30"><a href="#cb17-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-31"><a href="#cb17-31" aria-hidden="true" tabindex="-1"></a><span class="co">#makes interactive so can see specific number and the month/year when cursor hovers</span></span>
+<span id="cb17-32"><a href="#cb17-32" aria-hidden="true" tabindex="-1"></a>int.timeseries<span class="ot">&lt;-</span> <span class="fu">ggplotly</span>(timeseries, <span class="at">tooltip =</span> <span class="st">"text"</span>)</span>
+<span id="cb17-33"><a href="#cb17-33" aria-hidden="true" tabindex="-1"></a>int.timeseries</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="plotly html-widget html-fill-item" id="htmlwidget-38ba10f34e8b0011f71a" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-38ba10f34e8b0011f71a">{"x":{"data":[{"x":[17622,17652,17683,17713,17744,17775,17805,17836,17866,17897,17928,17956,17987,18017,18048,18078,18109,18140,18170,18201,18231,18262,18293,18322,18353,18383,18414,18444,18475,18506,18536,18567,18597,18628,18659,18687,18718,18748,18779,18809,18840,18871,18901,18932,18962,18993,19024,19052,19083,19113,19144,19174,19205,19236,19266,19297,19327,19358,19389,19417,19448,19478,19509,19539,19570,19601,19631,19662,19692,19723,19754,19783,19814,19844,19875,19905,19936,19967,19997,20028,20058,20089,20120,20148],"y":[1984369,2164458,2093942,2179896,1997854,2005695,2079492,2037847,2047518,2113413,1954947,2167551,2112165,2172006,2107987,2265050,2125435,2123345,2170885,2143505,2180537,2114709,1969691,1531801,916575,1261837,1410602,1588286,1719003,1693880,1599347,1485176,1474674,1310806,1278091,1691282,1866232,2075542,2157132,2160128,2035967,2127204,2164802,2037955,1874642,1875202,1825363,2174798,2028796,2233053,2191691,2181655,1995679,2008489,2188028,2178804,2294079,1968338,1914279,2165951,2034040,2245919,2225726,2199787,2109861,2170046,2224320,2167584,2184918,2230825,2157822,2370221,2240668,2416292,2294065,2324832,2160791,2214217,2360536,2314998,2345934,2218130,2088071,2389064],"text":["<span style='font-size:14px;'><b> April 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1984369","<span style='font-size:14px;'><b> May 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2164458","<span style='font-size:14px;'><b> June 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2093942","<span style='font-size:14px;'><b> July 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2179896","<span style='font-size:14px;'><b> August 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1997854","<span style='font-size:14px;'><b> September 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2005695","<span style='font-size:14px;'><b> October 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2079492","<span style='font-size:14px;'><b> November 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2037847","<span style='font-size:14px;'><b> December 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2047518","<span style='font-size:14px;'><b> January 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2113413","<span style='font-size:14px;'><b> February 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1954947","<span style='font-size:14px;'><b> March 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2167551","<span style='font-size:14px;'><b> April 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2112165","<span style='font-size:14px;'><b> May 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2172006","<span style='font-size:14px;'><b> June 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2107987","<span style='font-size:14px;'><b> July 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2265050","<span style='font-size:14px;'><b> August 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2125435","<span style='font-size:14px;'><b> September 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2123345","<span style='font-size:14px;'><b> October 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2170885","<span style='font-size:14px;'><b> November 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2143505","<span style='font-size:14px;'><b> December 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2180537","<span style='font-size:14px;'><b> January 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2114709","<span style='font-size:14px;'><b> February 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1969691","<span style='font-size:14px;'><b> March 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1531801","<span style='font-size:14px;'><b> April 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 916575","<span style='font-size:14px;'><b> May 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1261837","<span style='font-size:14px;'><b> June 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1410602","<span style='font-size:14px;'><b> July 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1588286","<span style='font-size:14px;'><b> August 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1719003","<span style='font-size:14px;'><b> September 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1693880","<span style='font-size:14px;'><b> October 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1599347","<span style='font-size:14px;'><b> November 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1485176","<span style='font-size:14px;'><b> December 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1474674","<span style='font-size:14px;'><b> January 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1310806","<span style='font-size:14px;'><b> February 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1278091","<span style='font-size:14px;'><b> March 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1691282","<span style='font-size:14px;'><b> April 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1866232","<span style='font-size:14px;'><b> May 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2075542","<span style='font-size:14px;'><b> June 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2157132","<span style='font-size:14px;'><b> July 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2160128","<span style='font-size:14px;'><b> August 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2035967","<span style='font-size:14px;'><b> September 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2127204","<span style='font-size:14px;'><b> October 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2164802","<span style='font-size:14px;'><b> November 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2037955","<span style='font-size:14px;'><b> December 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1874642","<span style='font-size:14px;'><b> January 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1875202","<span style='font-size:14px;'><b> February 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1825363","<span style='font-size:14px;'><b> March 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2174798","<span style='font-size:14px;'><b> April 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2028796","<span style='font-size:14px;'><b> May 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2233053","<span style='font-size:14px;'><b> June 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2191691","<span style='font-size:14px;'><b> July 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2181655","<span style='font-size:14px;'><b> August 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1995679","<span style='font-size:14px;'><b> September 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2008489","<span style='font-size:14px;'><b> October 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2188028","<span style='font-size:14px;'><b> November 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2178804","<span style='font-size:14px;'><b> December 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2294079","<span style='font-size:14px;'><b> January 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1968338","<span style='font-size:14px;'><b> February 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1914279","<span style='font-size:14px;'><b> March 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2165951","<span style='font-size:14px;'><b> April 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2034040","<span style='font-size:14px;'><b> May 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2245919","<span style='font-size:14px;'><b> June 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2225726","<span style='font-size:14px;'><b> July 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2199787","<span style='font-size:14px;'><b> August 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2109861","<span style='font-size:14px;'><b> September 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2170046","<span style='font-size:14px;'><b> October 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2224320","<span style='font-size:14px;'><b> November 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2167584","<span style='font-size:14px;'><b> December 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2184918","<span style='font-size:14px;'><b> January 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2230825","<span style='font-size:14px;'><b> February 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2157822","<span style='font-size:14px;'><b> March 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2370221","<span style='font-size:14px;'><b> April 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2240668","<span style='font-size:14px;'><b> May 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2416292","<span style='font-size:14px;'><b> June 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2294065","<span style='font-size:14px;'><b> July 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2324832","<span style='font-size:14px;'><b> August 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2160791","<span style='font-size:14px;'><b> September 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2214217","<span style='font-size:14px;'><b> October 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2360536","<span style='font-size:14px;'><b> November 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2314998","<span style='font-size:14px;'><b> December 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2345934","<span style='font-size:14px;'><b> January 2025 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2218130","<span style='font-size:14px;'><b> February 2025 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2088071","<span style='font-size:14px;'><b> March 2025 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2389064"],"type":"scatter","mode":"lines","line":{"width":2.8346456692913389,"color":"rgba(0,0,0,0.7)","dash":"solid"},"hoveron":"points","showlegend":false,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null},{"x":[17622,17987,18353,18718,19083,19448,19814,17652,18017,18383,18748,19113,19478,19844,17683,18048,18414,18779,19144,19509,19875,17713,18078,18444,18809,19174,19539,19905,17744,18109,18475,18840,19205,19570,19936,17775,18140,18506,18871,19236,19601,19967,17805,18170,18536,18901,19266,19631,19997,17836,18201,18567,18932,19297,19662,20028,17866,18231,18597,18962,19327,19692,20058,17897,18262,18628,18993,19358,19723,20089,17928,18293,18659,19024,19389,19754,20120,17956,18322,18687,19052,19417,19783,20148],"y":[1984369,2112165,916575,1866232,2028796,2034040,2240668,2164458,2172006,1261837,2075542,2233053,2245919,2416292,2093942,2107987,1410602,2157132,2191691,2225726,2294065,2179896,2265050,1588286,2160128,2181655,2199787,2324832,1997854,2125435,1719003,2035967,1995679,2109861,2160791,2005695,2123345,1693880,2127204,2008489,2170046,2214217,2079492,2170885,1599347,2164802,2188028,2224320,2360536,2037847,2143505,1485176,2037955,2178804,2167584,2314998,2047518,2180537,1474674,1874642,2294079,2184918,2345934,2113413,2114709,1310806,1875202,1968338,2230825,2218130,1954947,1969691,1278091,1825363,1914279,2157822,2088071,2167551,1531801,1691282,2174798,2165951,2370221,2389064],"text":["<span style='font-size:14px;'><b> April 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1984369","<span style='font-size:14px;'><b> April 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2112165","<span style='font-size:14px;'><b> April 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 916575","<span style='font-size:14px;'><b> April 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1866232","<span style='font-size:14px;'><b> April 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2028796","<span style='font-size:14px;'><b> April 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2034040","<span style='font-size:14px;'><b> April 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2240668","<span style='font-size:14px;'><b> May 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2164458","<span style='font-size:14px;'><b> May 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2172006","<span style='font-size:14px;'><b> May 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1261837","<span style='font-size:14px;'><b> May 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2075542","<span style='font-size:14px;'><b> May 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2233053","<span style='font-size:14px;'><b> May 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2245919","<span style='font-size:14px;'><b> May 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2416292","<span style='font-size:14px;'><b> June 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2093942","<span style='font-size:14px;'><b> June 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2107987","<span style='font-size:14px;'><b> June 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1410602","<span style='font-size:14px;'><b> June 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2157132","<span style='font-size:14px;'><b> June 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2191691","<span style='font-size:14px;'><b> June 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2225726","<span style='font-size:14px;'><b> June 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2294065","<span style='font-size:14px;'><b> July 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2179896","<span style='font-size:14px;'><b> July 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2265050","<span style='font-size:14px;'><b> July 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1588286","<span style='font-size:14px;'><b> July 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2160128","<span style='font-size:14px;'><b> July 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2181655","<span style='font-size:14px;'><b> July 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2199787","<span style='font-size:14px;'><b> July 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2324832","<span style='font-size:14px;'><b> August 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1997854","<span style='font-size:14px;'><b> August 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2125435","<span style='font-size:14px;'><b> August 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1719003","<span style='font-size:14px;'><b> August 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2035967","<span style='font-size:14px;'><b> August 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1995679","<span style='font-size:14px;'><b> August 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2109861","<span style='font-size:14px;'><b> August 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2160791","<span style='font-size:14px;'><b> September 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2005695","<span style='font-size:14px;'><b> September 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2123345","<span style='font-size:14px;'><b> September 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1693880","<span style='font-size:14px;'><b> September 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2127204","<span style='font-size:14px;'><b> September 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2008489","<span style='font-size:14px;'><b> September 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2170046","<span style='font-size:14px;'><b> September 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2214217","<span style='font-size:14px;'><b> October 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2079492","<span style='font-size:14px;'><b> October 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2170885","<span style='font-size:14px;'><b> October 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1599347","<span style='font-size:14px;'><b> October 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2164802","<span style='font-size:14px;'><b> October 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2188028","<span style='font-size:14px;'><b> October 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2224320","<span style='font-size:14px;'><b> October 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2360536","<span style='font-size:14px;'><b> November 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2037847","<span style='font-size:14px;'><b> November 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2143505","<span style='font-size:14px;'><b> November 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1485176","<span style='font-size:14px;'><b> November 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2037955","<span style='font-size:14px;'><b> November 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2178804","<span style='font-size:14px;'><b> November 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2167584","<span style='font-size:14px;'><b> November 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2314998","<span style='font-size:14px;'><b> December 2018 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2047518","<span style='font-size:14px;'><b> December 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2180537","<span style='font-size:14px;'><b> December 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1474674","<span style='font-size:14px;'><b> December 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1874642","<span style='font-size:14px;'><b> December 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2294079","<span style='font-size:14px;'><b> December 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2184918","<span style='font-size:14px;'><b> December 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2345934","<span style='font-size:14px;'><b> January 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2113413","<span style='font-size:14px;'><b> January 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2114709","<span style='font-size:14px;'><b> January 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1310806","<span style='font-size:14px;'><b> January 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1875202","<span style='font-size:14px;'><b> January 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1968338","<span style='font-size:14px;'><b> January 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2230825","<span style='font-size:14px;'><b> January 2025 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2218130","<span style='font-size:14px;'><b> February 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1954947","<span style='font-size:14px;'><b> February 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1969691","<span style='font-size:14px;'><b> February 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1278091","<span style='font-size:14px;'><b> February 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1825363","<span style='font-size:14px;'><b> February 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1914279","<span style='font-size:14px;'><b> February 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2157822","<span style='font-size:14px;'><b> February 2025 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2088071","<span style='font-size:14px;'><b> March 2019 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2167551","<span style='font-size:14px;'><b> March 2020 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1531801","<span style='font-size:14px;'><b> March 2021 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 1691282","<span style='font-size:14px;'><b> March 2022 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2174798","<span style='font-size:14px;'><b> March 2023 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2165951","<span style='font-size:14px;'><b> March 2024 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2370221","<span style='font-size:14px;'><b> March 2025 <\/b><\/span><br> <br><b>Number of Attendances:<\/b> 2389064"],"type":"scatter","mode":"markers","marker":{"autocolorscale":false,"color":"rgba(143,188,143,1)","opacity":1,"size":5.6692913385826778,"symbol":"circle","line":{"width":1.8897637795275593,"color":"rgba(0,0,0,1)"}},"hoveron":"points","showlegend":false,"xaxis":"x","yaxis":"y","hoverinfo":"text","frame":null}],"layout":{"margin":{"t":41.90286425902864,"r":7.3059360730593621,"b":41.245330012453302,"l":70.469074304690764},"plot_bgcolor":"rgba(240,248,255,1)","paper_bgcolor":"rgba(255,255,255,1)","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724},"title":{"text":"<b> Changes in A&E Attendances Over Time: April 2018 - March 2025 <\/b>","font":{"color":"rgba(0,0,0,1)","family":"","size":18.596928185969279},"x":0.5,"xref":"paper"},"xaxis":{"domain":[0,1],"automargin":true,"type":"linear","autorange":false,"range":[17495.700000000001,20274.299999999999],"tickmode":"array","ticktext":["2018","2020","2022","2024"],"tickvals":[17532,18262,18993,19723],"categoryorder":"array","categoryarray":["2018","2020","2022","2024"],"nticks":null,"ticks":"","tickcolor":null,"ticklen":3.6529680365296811,"tickwidth":0,"showticklabels":true,"tickfont":{"color":"rgba(77,77,77,1)","family":"","size":11.68949771689498},"tickangle":-0,"showline":true,"linecolor":"rgba(0,0,0,1)","linewidth":0.66417600664176002,"showgrid":true,"gridcolor":"rgba(190,190,190,1)","gridwidth":0.66417600664176002,"zeroline":false,"anchor":"y","title":{"text":"Date","font":{"color":"rgba(0,0,0,1)","family":"","size":18.596928185969279}},"hoverformat":".2f"},"yaxis":{"domain":[0,1],"automargin":true,"type":"linear","autorange":false,"range":[841589.15000000002,2491277.8500000001],"tickmode":"array","ticktext":["1000000","1500000","2000000"],"tickvals":[1000000,1500000,2000000],"categoryorder":"array","categoryarray":["1000000","1500000","2000000"],"nticks":null,"ticks":"","tickcolor":null,"ticklen":3.6529680365296811,"tickwidth":0,"showticklabels":true,"tickfont":{"color":"rgba(77,77,77,1)","family":"","size":11.68949771689498},"tickangle":-0,"showline":false,"linecolor":null,"linewidth":0,"showgrid":false,"gridcolor":null,"gridwidth":0,"zeroline":false,"anchor":"x","title":{"text":"Total Attendances","font":{"color":"rgba(0,0,0,1)","family":"","size":18.596928185969279}},"hoverformat":".2f"},"shapes":[],"showlegend":false,"legend":{"bgcolor":null,"bordercolor":null,"borderwidth":0,"font":{"color":"rgba(0,0,0,1)","family":"","size":11.68949771689498},"title":{"text":"","font":{"color":"rgba(0,0,0,1)","family":"","size":14.611872146118724}}},"hovermode":"closest","barmode":"relative"},"config":{"doubleClick":"reset","modeBarButtonsToAdd":["hoverclosest","hovercompare"],"showSendToCloud":false},"source":"A","attrs":{"3efa112c9950":{"x":{},"y":{},"text":{},"type":"scatter"},"3efa7055bff":{"x":{},"y":{},"text":{}}},"cur_data":"3efa112c9950","visdat":{"3efa112c9950":["function (y) ","x"],"3efa7055bff":["function (y) ","x"]},"highlight":{"on":"plotly_click","persistent":false,"dynamic":false,"selectize":false,"opacityDim":0.20000000000000001,"selected":{"opacity":1},"debounce":0},"shinyEvents":["plotly_hover","plotly_click","plotly_selected","plotly_relayout","plotly_brushed","plotly_brushing","plotly_clickannotation","plotly_doubleclick","plotly_deselect","plotly_afterplot","plotly_sunburstclick"],"base_url":"https://plot.ly"},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+<p>This graph shows the changes in A&amp;E attendances over time, where the specific data points can be viewed as the cursor hovers over them. It shows a general increasing trend over the 6 years plotted, with a major decrease over the 2020-2022 time period. However it can be hard to discern the specific COVID-19 pandemic years so a further visualisation was created.</p>
+<hr>
+</section>
+<section id="final-visualisation" class="level2">
+<h2 class="anchored" data-anchor-id="final-visualisation">Final Visualisation</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co">#create filtered variables for the labels</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>highlightCOVID<span class="ot">&lt;-</span> correctdata <span class="sc">|&gt;</span> <span class="fu">filter</span>(newdates <span class="sc">==</span> <span class="st">'2020-03-01'</span>)   <span class="co">#for COVID start date</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>highlightCOVID2<span class="ot">&lt;-</span> correctdata <span class="sc">|&gt;</span> <span class="fu">filter</span>(newdates <span class="sc">==</span> <span class="st">'2022-02-01'</span>)  <span class="co">#for COVID end date</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="co">#create animated scatter plot</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>animtimeseries<span class="ot">&lt;-</span> correctdata <span class="sc">%&gt;%</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span> (<span class="at">x=</span> newdates, <span class="at">y=</span> TotalNum, <span class="at">text=</span> ToolboxText, <span class="at">group =</span> <span class="dv">1</span>))<span class="sc">+</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="at">size =</span> <span class="fl">0.75</span>, <span class="at">alpha=</span><span class="fl">0.7</span>) <span class="sc">+</span>  </span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_point</span>(<span class="at">shape=</span><span class="dv">21</span>, <span class="at">color=</span><span class="st">"black"</span>, <span class="at">fill=</span><span class="st">"darkseagreen"</span>) <span class="sc">+</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_color_viridis_d</span>() <span class="sc">+</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text_repel</span>(<span class="at">data =</span> highlightCOVID, <span class="fu">aes</span>(<span class="at">label=</span> <span class="st">"COVID Pandemic Start"</span>), </span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>                  <span class="at">box.padding =</span> <span class="fl">0.5</span>,</span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>                  <span class="at">point.padding =</span> <span class="fl">0.3</span>,</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>                  <span class="at">hjust =</span> <span class="dv">0</span>,</span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>                  <span class="at">vjust =</span> <span class="dv">1</span>,</span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a>                  <span class="at">nudge_x =</span> <span class="sc">-</span><span class="dv">925</span>) <span class="sc">+</span></span>
+<span id="cb18-19"><a href="#cb18-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text_repel</span>(<span class="at">data =</span> highlightCOVID2, <span class="fu">aes</span>(<span class="at">label=</span> <span class="st">"COVID Pandemic End"</span>), </span>
+<span id="cb18-20"><a href="#cb18-20" aria-hidden="true" tabindex="-1"></a>                  <span class="at">box.padding =</span> <span class="fl">0.5</span>,</span>
+<span id="cb18-21"><a href="#cb18-21" aria-hidden="true" tabindex="-1"></a>                  <span class="at">point.padding =</span> <span class="fl">0.3</span>,</span>
+<span id="cb18-22"><a href="#cb18-22" aria-hidden="true" tabindex="-1"></a>                  <span class="at">hjust =</span> <span class="dv">0</span>,</span>
+<span id="cb18-23"><a href="#cb18-23" aria-hidden="true" tabindex="-1"></a>                  <span class="at">vjust =</span> <span class="dv">1</span>,</span>
+<span id="cb18-24"><a href="#cb18-24" aria-hidden="true" tabindex="-1"></a>                  <span class="at">nudge_x =</span> <span class="dv">100</span>) <span class="sc">+</span></span>
+<span id="cb18-25"><a href="#cb18-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title=</span> <span class="st">"Changes in A&amp;E Attendances Over Time: {frame_along}"</span>, <span class="at">x=</span> <span class="st">"Date"</span>, <span class="at">y=</span> <span class="st">"Total Attendances"</span>,) <span class="sc">+</span></span>
+<span id="cb18-26"><a href="#cb18-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mytheme</span>() <span class="sc">+</span></span>
+<span id="cb18-27"><a href="#cb18-27" aria-hidden="true" tabindex="-1"></a><span class="fu">transition_reveal</span>(newdates)</span>
+<span id="cb18-28"><a href="#cb18-28" aria-hidden="true" tabindex="-1"></a>animtimeseries</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="index_files/figure-html/unnamed-chunk-12-1.gif" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>If the above animation doesn’t work, try in separate window;
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">animate</span>(animtimeseries, <span class="at">renderer =</span> <span class="fu">gifski_renderer</span>(), <span class="at">device =</span> <span class="st">"ragg_png"</span>, </span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="at">width =</span> <span class="dv">440</span>, <span class="at">height =</span> <span class="dv">320</span>, <span class="at">units =</span> <span class="st">"px"</span>, <span class="at">res =</span> <span class="dv">100</span>, <span class="at">nframes =</span> <span class="dv">100</span>, <span class="at">fps =</span> <span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Remember to save animation!
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">anim_save</span>(<span class="st">"AEanimation.gif"</span>, <span class="at">animation =</span> <span class="fu">last_animation</span>(), <span class="at">path=</span> <span class="cn">NULL</span>) </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+<p>For this final visualisation, we can see a clear change over time where the COVID pandemic time points are clearly highlighted. The animated version allows for clear visualisation of amount of A&amp;E attendances as time progresses. Without needing to select specific time points, the change is clear as the Month-Year changes with the title. Thus, an obvious interpretation can be made; the COVID-19 pandemic significantly reduced the number of A&amp;E attendances and also caused an increase post-pandemic, most likely due to a backlog of attendances.</p>
+<hr>
+</section>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<p>This data has provided me with the opportunity to explore a range of different coding techniques, from extensive data wrangling to producing an animated visualisation. While parts of the wrangling process had been guided with support, the production of the plots and design was completely independent. It was valuable for me to continue independently as the lecture content helped me to understand my own errors and to aim further in my own visualisation production.</p>
+<p>Also, while this data has allowed investigation into the timeline of A&amp;E attendances, in future, I would consider classifying these into regions of England and the UK and potentially investigate the differences in type of hospital visits. This could demonstrate further impacts of the COVID-19 pandemic, e.g.&nbsp;less accident but more illness visits? Furthermore, while the differences seem clear and apparent on these visualisations, it should be noted that the scale, while made for ease of interpretation, could have made the differences seem more extreme than in reality. Thus, the extent to which COVID had impacted A&amp;E visits could be overstated, alluding to different visualisations to be attempted in future.</p>
+</section>
+<section id="ai-declaration" class="level2">
+<h2 class="anchored" data-anchor-id="ai-declaration">AI Declaration</h2>
+<p>No AI was used in the completion of this project.</p>
 </section>
 
 </main>
