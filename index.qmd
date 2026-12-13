@@ -2,6 +2,10 @@
 title: "AE_DataProject_CB"
 subtitle: "PSY6422 Data Management and Visualisation"
 format: html
+toc: true
+toc-depth: 2
+toc-location: right
+toc-title: "Contents"
 ---
 
 ------------------------------------------------------------------------
